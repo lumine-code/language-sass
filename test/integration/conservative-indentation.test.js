@@ -1,10 +1,12 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("node:path");
 
 describe("language-sass conservative indentation", () => {
   let editor;
 
   beforeEach(async () => {
-    const pack = await lumine.packages.activatePackage(path.resolve(__dirname, ".."));
+    const pack = await lumine.packages.activatePackage(path.resolve(__dirname, "../.."));
     for (const grammar of pack.grammars) {
       if (grammar.queryPaths?.indentsQuery) await grammar.getQuery("indentsQuery");
     }
@@ -17,7 +19,7 @@ describe("language-sass conservative indentation", () => {
 
   async function setText(source) {
     editor.setText(source);
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
   }
 
   async function enter(source, expected, row = 0) {
@@ -25,10 +27,8 @@ describe("language-sass conservative indentation", () => {
     editor.setCursorBufferPosition([row, Infinity]);
     editor.insertText("\n", { autoIndent: true, autoIndentNewline: true });
     await editor.whenGrammarSettled();
-    expect(editor.lineTextForBufferRow(row + 1))
-      .withContext(source)
-      .toBe(" ".repeat(expected));
-    expect(editor.getCursorBufferPosition().column).withContext(source).toBe(expected);
+    assert.equal(editor.lineTextForBufferRow(row + 1), " ".repeat(expected), source);
+    assert.equal(editor.getCursorBufferPosition().column, expected, source);
   }
 
   it("does not guess a block after mixin calls or unknown directives", async () => {
@@ -53,7 +53,7 @@ describe("language-sass conservative indentation", () => {
     const source = ".card\n  color: red\n.other\n  color: blue\n  @include reset\n  margin: 0\n";
     await setText(source);
     await editor.autoIndentBufferRows(0, editor.getLastBufferRow());
-    expect(editor.getText()).toBe(source);
+    assert.equal(editor.getText(), source);
   });
 
   it("keeps indented one-line mixin operations at the current level", async () => {
@@ -66,7 +66,7 @@ describe("language-sass conservative indentation", () => {
     await enter(".card { color: red; }", 0);
     await setText(".card {\n  /* head\n       aligned\n  */\n}");
     await editor.autoIndentBufferRows(0, 4);
-    expect(editor.lineTextForBufferRow(2)).toBe("       aligned");
+    assert.equal(editor.lineTextForBufferRow(2), "       aligned");
   });
 
   it("does not treat unfinished SCSS property strings as nested blocks", async () => {

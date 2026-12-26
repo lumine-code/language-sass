@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("SCSS structural folds", () => {
   let editor;
   beforeEach(async () => {
@@ -13,9 +15,9 @@ describe("SCSS structural folds", () => {
   ]) {
     it(`folds an unindented ${source.split("\n")[0]}`, async () => {
       editor.setText(source);
-      expect(await editor.whenGrammarSettled()).toBe(true);
-      expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
-      expect(editor.isFoldableAtBufferRow(0)).toBe(true);
+      assert.equal(await editor.whenGrammarSettled(), true);
+      assert.equal(editor.languageMode.tree.rootNode.hasError, false);
+      assert.equal(editor.isFoldableAtBufferRow(0), true);
     });
   }
 });

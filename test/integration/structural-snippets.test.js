@@ -1,14 +1,16 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
 describe("Stylesheet structural snippets", () => {
   let editor, service, packagePath, lease;
 
-  beforeEach(async () => {
+  beforeEach(async (t) => {
     for (const method of ["openExternal", "openPath", "showItemInFolder", "openApplication"])
-      spyOn(lumine.shell, method).and.returnValue(Promise.resolve());
-    spyOn(lumine.application, "openWindow").and.returnValue(Promise.resolve());
-    spyOn(lumine.clipboard, "read").and.returnValue(Promise.resolve(""));
+      t.mock.method(lumine.shell, method, async () => {});
+    t.mock.method(lumine.application, "openWindow", async () => {});
+    t.mock.method(lumine.clipboard, "read", async () => "");
     packagePath = (await lumine.packages.activatePackage("language-sass")).path;
     lease = lumine.packages.serviceHub.consume("snippets", "^1.0.0", (provider) => {
       service = provider;
@@ -35,17 +37,18 @@ describe("Stylesheet structural snippets", () => {
 
   it("inserts an ordinary SCSS important suffix with no stray characters or placeholder text", async () => {
     await expand("scss.json", "source.css.scss", "!important");
-    expect(editor.getText()).toBe("!important;");
+    assert.equal(editor.getText(), "!important;");
   });
 
   it("declares a SCSS function when the function snippet is expanded", async () => {
     for (const file of ["scss.json", "language-sass.json"]) {
       await expand(file, "source.css.scss", "@function");
-      expect(editor.getText()).toContain("@function name");
-      expect(editor.languageMode.tree.rootNode.descendantsOfType("function_statement").length).toBe(
+      assert.ok(editor.getText().includes("@function name"));
+      assert.equal(
+        editor.languageMode.tree.rootNode.descendantsOfType("function_statement").length,
         1,
       );
-      expect(editor.languageMode.tree.rootNode.hasError).withContext(file).toBe(false);
+      assert.equal(editor.languageMode.tree.rootNode.hasError, false, file);
     }
   });
 
@@ -57,18 +60,20 @@ describe("Stylesheet structural snippets", () => {
         editor.insertText("color: red\n");
         await editor.languageMode.atTransactionEnd();
       }
-      expect(editor.getText()).not.toContain("{");
-      expect(editor.getText()).not.toContain("}");
-      expect(editor.languageMode.tree.rootNode.hasError)
-        .withContext(`${name}: ${editor.getText()}`)
-        .toBe(false);
+      assert.ok(!editor.getText().includes("{"));
+      assert.ok(!editor.getText().includes("}"));
+      assert.equal(
+        editor.languageMode.tree.rootNode.hasError,
+        false,
+        `${name}: ${editor.getText()}`,
+      );
     }
   });
 
   it("preserves an ordinary SCSS mixin scaffold", async () => {
     await expand("language-sass.json", "source.css.scss", "@mixin");
-    expect(editor.getText()).toContain("@mixin name {");
-    expect(editor.languageMode.tree.rootNode.descendantsOfType("mixin_statement").length).toBe(1);
-    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+    assert.ok(editor.getText().includes("@mixin name {"));
+    assert.equal(editor.languageMode.tree.rootNode.descendantsOfType("mixin_statement").length, 1);
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false);
   });
 });

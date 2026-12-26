@@ -1,6 +1,8 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 
-const fixture = (name) => path.join(__dirname, "fixtures", "grammar", name);
+const fixture = (name) => path.join(__dirname, "../../spec/fixtures", "grammar", name);
 
 describe("Sass family Tree-sitter grammars", () => {
   beforeEach(async () => {
@@ -12,12 +14,12 @@ describe("Sass family Tree-sitter grammars", () => {
     const scss = lumine.grammars.grammarForScopeName("source.css.scss");
     const sassdoc = lumine.grammars.grammarForScopeName("source.sassdoc");
 
-    expect(sass.constructor.name).toBe("TreeSitterGrammar");
-    expect(scss.constructor.name).toBe("TreeSitterGrammar");
-    expect(sassdoc.constructor.name).toBe("TreeSitterGrammar");
-    expect(sass.fileTypes).toEqual(["sass"]);
-    expect(scss.fileTypes).toEqual(["scss"]);
-    expect(sassdoc.fileTypes).toEqual([]);
+    assert.equal(sass.constructor.name, "TreeSitterGrammar");
+    assert.equal(scss.constructor.name, "TreeSitterGrammar");
+    assert.equal(sassdoc.constructor.name, "TreeSitterGrammar");
+    assert.deepEqual(sass.fileTypes, ["sass"]);
+    assert.deepEqual(scss.fileTypes, ["scss"]);
+    assert.deepEqual(sassdoc.fileTypes, []);
   });
 
   it("passes annotated Sass and SCSS query checks", async () => {
@@ -31,8 +33,8 @@ describe("Sass family Tree-sitter grammars", () => {
     editor.setText(".card\n  color: red\n");
     await editor.languageMode.ready;
 
-    expect(editor.isFoldableAtBufferRow(0)).toBe(true);
-    expect(editor.suggestedIndentForBufferRow(1)).toBe(1);
+    assert.equal(editor.isFoldableAtBufferRow(0), true);
+    assert.equal(editor.suggestedIndentForBufferRow(1), 1);
   });
 
   it("injects SassDoc into SCSS and its example language into SassDoc", async () => {
@@ -52,15 +54,15 @@ describe("Sass family Tree-sitter grammars", () => {
       return editor.scopeDescriptorForBufferPosition(point).getScopesArray();
     };
 
-    expect(scopesAt("param")).toContain("storage.type.class.sassdoc");
-    expect(scopesAt("String")).toContain("entity.name.type.sassdoc");
-    expect(scopesAt(".demo", 1)).toContain("entity.other.attribute-name.class.scss");
-    expect(scopesAt(".next", 1)).toContain("entity.other.attribute-name.class.scss");
+    assert.ok(scopesAt("param").includes("storage.type.class.sassdoc"));
+    assert.ok(scopesAt("String").includes("entity.name.type.sassdoc"));
+    assert.ok(scopesAt(".demo", 1).includes("entity.other.attribute-name.class.scss"));
+    assert.ok(scopesAt(".next", 1).includes("entity.other.attribute-name.class.scss"));
     const examples = editor.languageMode
       .getAllInjectionLayers()
       .filter((layer) => layer.grammar.scopeName === "source.css.scss");
-    expect(examples.length).toBe(1);
-    expect(examples[0].tree.rootNode.hasError).toBe(false);
+    assert.equal(examples.length, 1);
+    assert.equal(examples[0].tree.rootNode.hasError, false);
   });
 
   it("combines only SassDoc comments in indented Sass", async () => {
@@ -76,17 +78,23 @@ describe("Sass family Tree-sitter grammars", () => {
 
     const index = text.indexOf("param");
     const point = editor.getBuffer().positionForCharacterIndex(index);
-    expect(editor.scopeDescriptorForBufferPosition(point).getScopesArray()).toContain(
-      "storage.type.class.sassdoc",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition(point)
+        .getScopesArray()
+        .includes("storage.type.class.sassdoc"),
     );
     const layers = editor.languageMode
       .getAllInjectionLayers()
       .filter((layer) => layer.grammar.scopeName === "source.sassdoc");
-    expect(layers.length).toBe(1);
+    assert.equal(layers.length, 1);
     const ranges = layers[0].getCurrentRanges().map((range) => editor.getTextInBufferRange(range));
-    expect(ranges.some((text) => text.includes("ordinary comment"))).toBe(false);
-    expect(ranges.join("")).toContain("@param");
-    expect(ranges.join("")).toContain("@return");
+    assert.equal(
+      ranges.some((text) => text.includes("ordinary comment")),
+      false,
+    );
+    assert.ok(ranges.join("").includes("@param"));
+    assert.ok(ranges.join("").includes("@return"));
   });
 });
 
@@ -98,7 +106,7 @@ describe("Sass injection boundaries", () => {
   it("keeps indented host comments and SassDoc text in disjoint static layers", async () => {
     const fs = require("fs");
     for (const name of ["language-hyperlink", "language-todo"]) {
-      const sibling = path.resolve(__dirname, "..", "..", name);
+      const sibling = path.resolve(__dirname, "../../..", name);
       await lumine.packages.activatePackage(fs.existsSync(sibling) ? sibling : name);
     }
     const editor = await lumine.workspace.open();
@@ -114,11 +122,17 @@ describe("Sass injection boundaries", () => {
       .getAllInjectionLayers()
       .filter((layer) => ["text.todo", "text.hyperlink"].includes(layer.grammar.scopeName));
     const host = annotations.filter((layer) => layer.depth === 1);
-    expect(host.length).toBe(2);
-    expect(host.every((layer) => layer.getCurrentRanges()[0].start.row === 0)).toBe(true);
+    assert.equal(host.length, 2);
+    assert.equal(
+      host.every((layer) => layer.getCurrentRanges()[0].start.row === 0),
+      true,
+    );
     const documentation = annotations.filter((layer) => layer.depth === 2);
-    expect(documentation.length).toBe(2);
-    expect(documentation.every((layer) => layer.getCurrentRanges()[0].start.row === 1)).toBe(true);
+    assert.equal(documentation.length, 2);
+    assert.equal(
+      documentation.every((layer) => layer.getCurrentRanges()[0].start.row === 1),
+      true,
+    );
     editor.destroy();
   });
 });

@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
 
-const HIGHLIGHTS_PATH = path.join(__dirname, "..", "grammars", "scss-highlights.scm");
+const HIGHLIGHTS_PATH = path.join(__dirname, "../..", "grammars", "scss-highlights.scm");
 
 describe("SCSS Tree-sitter highlights", () => {
   let editor;
@@ -27,7 +29,7 @@ describe("SCSS Tree-sitter highlights", () => {
       endPosition: new Point(endRow, 0),
     });
     // Check bounded query work before resolving predicates across the document.
-    expect(raw.length).toBeLessThanOrEqual(24);
+    assert.ok(raw.length <= 24);
     const nodes = new Set(raw.map(({ node }) => node.id));
     const groups = await editor.getGrammarQueryCaptureGroups("highlightsQuery");
     return groups
@@ -52,19 +54,21 @@ a {
       return editor.scopeDescriptorForBufferPosition(point).getScopesArray();
     };
 
-    expect(scopesAt("generated(", 0, "generated".length)).toContain(
-      "punctuation.definition.parameters.begin.brace.round.scss",
+    assert.ok(
+      scopesAt("generated(", 0, "generated".length).includes(
+        "punctuation.definition.parameters.begin.brace.round.scss",
+      ),
     );
-    expect(scopesAt(") {}")).toContain("punctuation.definition.parameters.end.brace.round.scss");
-    expect(scopesAt("var")).toContain("support.function.var.css.scss");
-    expect(scopesAt("--accent")).toContain("variable.css.scss");
-    expect(scopesAt("red")).toContain("variable.css.scss");
-    expect(scopesAt("asset.png")).toContain("string.unquoted.scss");
-    expect(scopesAt("var(", 0, 3)).toContain(
-      "punctuation.definition.arguments.begin.bracket.round.scss",
+    assert.ok(scopesAt(") {}").includes("punctuation.definition.parameters.end.brace.round.scss"));
+    assert.ok(scopesAt("var").includes("support.function.var.css.scss"));
+    assert.ok(scopesAt("--accent").includes("variable.css.scss"));
+    assert.ok(scopesAt("red").includes("variable.css.scss"));
+    assert.ok(scopesAt("asset.png").includes("string.unquoted.scss"));
+    assert.ok(
+      scopesAt("var(", 0, 3).includes("punctuation.definition.arguments.begin.bracket.round.scss"),
     );
-    expect(scopesAt("red)", 0, 3)).toContain(
-      "punctuation.definition.arguments.end.bracket.round.scss",
+    assert.ok(
+      scopesAt("red)", 0, 3).includes("punctuation.definition.arguments.end.bracket.round.scss"),
     );
   });
 
@@ -78,9 +82,12 @@ a {
 
     let captures = await rawCaptures(3000, 3006);
     let localCaptures = captures.filter((capture) => capture.node.startPosition.row >= 3000);
-    expect(captures.length).toBeLessThanOrEqual(24);
-    expect(localCaptures.length).toBe(6);
-    expect(localCaptures.every((capture) => capture.node.startPosition.row < 3006)).toBe(true);
+    assert.ok(captures.length <= 24);
+    assert.equal(localCaptures.length, 6);
+    assert.equal(
+      localCaptures.every((capture) => capture.node.startPosition.row < 3006),
+      true,
+    );
 
     const parametersSource = ["@mixin generated("];
     for (let index = 0; index < 6000; index++) {
@@ -91,20 +98,21 @@ a {
     await editor.getBuffer().languageMode.atTransactionEnd();
 
     captures = await rawCaptures(3000, 3006);
-    expect(captures.length).toBeLessThanOrEqual(16);
-    expect(
+    assert.ok(captures.length <= 16);
+    assert.equal(
       captures.every(
         (capture) =>
           capture.node.startPosition.row >= 3000 && capture.node.startPosition.row < 3006,
       ),
-    ).toBe(true);
+      true,
+    );
 
     const query = fs.readFileSync(HIGHLIGHTS_PATH, "utf8");
-    expect(query).toContain("(#is? test.childOfType arguments)");
-    expect(query).toContain('(#is? test.textAt "parent.previousNamedSibling var")');
-    expect(query).toContain('(#is? test.textAt "parent.previousNamedSibling url")');
-    expect(query).toContain("(#is? test.childOfType parameters)");
-    expect(query).not.toMatch(/\(arguments\s+"\("/);
-    expect(query).not.toMatch(/\(parameters\s+"\("/);
+    assert.ok(query.includes("(#is? test.childOfType arguments)"));
+    assert.ok(query.includes('(#is? test.textAt "parent.previousNamedSibling var")'));
+    assert.ok(query.includes('(#is? test.textAt "parent.previousNamedSibling url")'));
+    assert.ok(query.includes("(#is? test.childOfType parameters)"));
+    assert.doesNotMatch(query, /\(arguments\s+"\("/);
+    assert.doesNotMatch(query, /\(parameters\s+"\("/);
   });
 });

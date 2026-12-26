@@ -1,15 +1,16 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
 describe("SCSS built-in completion snippets", () => {
   let editor, service, lease, suggestions, packagePath;
 
-  beforeEach(async () => {
-    jasmine.useRealClock();
+  beforeEach(async (t) => {
     for (const method of ["openExternal", "openPath", "showItemInFolder", "openApplication"])
-      spyOn(lumine.shell, method).and.resolveTo();
-    spyOn(lumine.application, "openWindow").and.resolveTo();
-    spyOn(lumine.clipboard, "read").and.resolveTo("");
+      t.mock.method(lumine.shell, method, async () => {});
+    t.mock.method(lumine.application, "openWindow", async () => {});
+    t.mock.method(lumine.clipboard, "read", async () => "");
     const pack = await lumine.packages.activatePackage("language-sass");
     packagePath = pack.path;
     await pack.resourceLoadPromise;
@@ -36,31 +37,31 @@ describe("SCSS built-in completion snippets", () => {
 
   async function expand(name) {
     const suggestion = suggestions.find((item) => item.snippet.startsWith(`${name}(`));
-    expect(suggestion).toBeDefined();
+    assert.notEqual(suggestion, undefined);
     await service.insertSnippet(suggestion.snippet, editor);
   }
 
   it("offers separate red, green and blue arguments in rgba", async () => {
     await expand("rgba");
-    expect(editor.getText()).toBe("rgba($red, $green, $blue, $alpha);");
+    assert.equal(editor.getText(), "rgba($red, $green, $blue, $alpha);");
   });
 
   it("keeps the nth argument independent of the statement terminator", async () => {
     await expand("nth");
     lumine.commands.dispatch(editor.getElement(), "snippets:next-tab-stop");
-    expect(editor.getSelectedText()).toBe("$n");
+    assert.equal(editor.getSelectedText(), "$n");
     editor.insertText("2");
-    expect(editor.getText()).toBe("nth($list, 2);");
+    assert.equal(editor.getText(), "nth($list, 2);");
   });
 
   it("expands ordinary rgb argument defaults without dropping their names", async () => {
     await expand("rgb");
-    expect(editor.getText()).toBe("rgb($red, $green, $blue);");
+    assert.equal(editor.getText(), "rgb($red, $green, $blue);");
   });
 
   it("preserves the existing SCSS mixin scaffold", async () => {
     const data = JSON.parse(fs.readFileSync(path.join(packagePath, "snippets/scss.json"), "utf8"));
     await service.insertSnippet(data[".source.css.scss"]["@mixin"].body, editor);
-    expect(editor.getText()).toBe("@mixin name() {\n  \n}");
+    assert.equal(editor.getText(), "@mixin name() {\n  \n}");
   });
 });

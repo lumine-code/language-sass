@@ -9,6 +9,7 @@
     "settings",
     "snippets",
     "spec",
+    "test/integration",
     "THIRD_PARTY_NOTICES"
   ],
   "description": "Sass and SCSS language support.",
@@ -36,7 +37,7 @@
     "url": "https://github.com/lumine-code/language-sass/issues"
   },
   "scripts": {
-    "test": "lumine --test spec",
+    "test": "lumine --test test/integration",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
